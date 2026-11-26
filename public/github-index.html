@@ -1,0 +1,1082 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>강여임 여사 팔순 기념 오사카 가족 여행 | 2027.01.01–01.03</title>
+  <meta name="description" content="2027 신년 오사카 9인 가족 여행 — 실내 60% · 대표 명소 30% 균형 일정, API 키 없는 실시간 동선 지도, 24곳 맛집·간식·온천 가이드" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-soft: #F5F3EE;
+      --border: #E6E3DC;
+      --ink: #1C1B18;
+      --muted: #5C5952;
+      --indigo: #1E3A5F;
+      --indigo-dark: #162C49;
+      --crimson: #B33A2E;
+      --gold: #A8843E;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      line-height: 1.58;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .serif { font-family: "Noto Serif KR", Georgia, serif; margin: 0; }
+    .mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    .indigo { color: var(--indigo); }
+    .crimson { color: var(--crimson); }
+    .muted { color: var(--muted); }
+    .xs { font-size: 12px; }
+    .small { font-size: 13px; color: #3F3D38; }
+
+    /* Sticky Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      height: 52px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      height: 100%;
+      margin: 0 auto;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      border: 0;
+      background: transparent;
+      padding: 0;
+      font-family: "Noto Serif KR", serif;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      text-align: left;
+    }
+    .desktop-nav { display: none; gap: 24px; align-items: center; }
+    .desktop-nav button {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 6px 2px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .desktop-nav button.active {
+      color: var(--indigo);
+      border-bottom-color: var(--indigo);
+      font-weight: 700;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px 14px calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+    .view-panel { display: none; }
+    .view-panel.active { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+    }
+    .hero-card {
+      background: linear-gradient(150deg, #1E3A5F 0%, #152842 100%);
+      color: #FFFFFF;
+      border: 0;
+      padding: 22px 18px;
+    }
+    .hero-kicker { font-size: 12px; color: #E8C991; font-weight: 600; margin-bottom: 8px; }
+    .hero-title { font-size: 24px; line-height: 1.3; font-weight: 700; color: #FFFFFF; }
+    .hero-sub { font-size: 13px; color: rgba(255,255,255,0.86); margin-top: 8px; }
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .btn-primary, .btn-outline, .btn-ghost {
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .btn-primary { background: var(--indigo); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--indigo-dark); }
+    .btn-hero-light {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #FFFFFF;
+      color: var(--indigo);
+      border: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-hero-outline {
+      min-height: 44px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(255,255,255,0.12);
+      color: #FFFFFF;
+      border: 1px solid rgba(255,255,255,0.32);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-outline { background: var(--bg); color: var(--indigo); border-color: #DDD8CC; }
+    .btn-ghost { background: #FFFFFF; color: var(--muted); border-color: var(--border); }
+    .sm-btn { min-height: 36px; padding: 6px 12px; font-size: 12px; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 12px;
+      text-align: left;
+      min-width: 0;
+    }
+    .kpi-val { font-size: 13.5px; font-weight: 700; letter-spacing: -0.02em; margin-top: 4px; color: var(--ink); white-space: nowrap; }
+
+    .two-col { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    .three-col { display: grid; grid-template-columns: 1fr; gap: 14px; }
+
+    /* Weather */
+    .weather-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .temp-big { font-size: 32px; font-weight: 700; color: var(--ink); }
+    .forecast-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 12px; }
+    .forecast-box { background: var(--bg); border: 1px solid #EEECE6; border-radius: 12px; padding: 10px; }
+    .advice-box {
+      margin-top: 12px;
+      background: #F4F6F9;
+      border: 1px solid #DCE4EE;
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    /* Segmented Controls */
+    .seg-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      background: #EFECE4;
+      border-radius: 14px;
+    }
+    .seg-scroll {
+      display: flex;
+      gap: 6px;
+      padding: 5px;
+      background: #EFECE4;
+      border-radius: 14px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .seg-btn {
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--indigo);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    /* List Rows */
+    .list-row { padding: 12px 0; border-bottom: 1px solid #EEECE6; }
+    .list-row:first-child { padding-top: 2px; }
+    .list-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .row-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+    .row-flex { display: flex; flex-direction: column; gap: 10px; }
+    .row-title { font-size: 14px; font-weight: 700; margin: 3px 0; }
+
+    /* Itinerary Cards */
+    .stop-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .stop-head { display: flex; align-items: flex-start; gap: 12px; }
+    .order-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--indigo);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .order-badge.landmark { background: var(--crimson); }
+    .tip-box {
+      background: var(--bg);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      color: #3F3D38;
+    }
+    .food-box {
+      background: #FAF6F0;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 12.5px;
+      color: #3F3D38;
+    }
+    .btn-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Interactive Map */
+    .map-shell {
+      position: relative;
+      isolation: isolate;
+      z-index: 0;
+      width: 100%;
+      height: clamp(290px, 44dvh, 480px);
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #EFECE4;
+    }
+    #trip-map { width: 100%; height: 100%; }
+    .map-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 14px;
+    }
+    .map-stop-item {
+      width: 100%;
+      text-align: left;
+      background: var(--bg);
+      border: 1px solid #EEECE6;
+      border-radius: 14px;
+      padding: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .map-stop-item.selected {
+      background: #F4F6F9;
+      border-color: var(--indigo);
+    }
+    .leg-line {
+      padding: 5px 0 5px 24px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px !important;
+      border: 1px solid var(--border);
+      box-shadow: 0 10px 24px rgba(28,27,24,0.14) !important;
+    }
+    .leaflet-popup-content { margin: 12px 14px !important; }
+
+    /* Guide Cards */
+    .guide-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .save-btn {
+      min-width: 42px;
+      min-height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .save-btn.saved {
+      background: var(--crimson);
+      border-color: var(--crimson);
+      color: #FFFFFF;
+    }
+
+    /* Mobile Bottom Tab Bar (64px height -> <= 15% sticky budget) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .bottom-nav-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      height: 62px;
+    }
+    .bottom-nav button {
+      border: 0;
+      background: transparent;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #6B665C;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      min-height: 44px;
+    }
+    .bottom-nav button.active { color: var(--indigo); font-weight: 700; }
+    .bottom-nav .nav-ico { font-size: 18px; line-height: 1; }
+
+    @media (min-width: 768px) {
+      .topbar { height: 64px; }
+      .brand { font-size: 17px; }
+      .desktop-nav { display: flex; }
+      .bottom-nav { display: none; }
+      main { padding: 28px 24px 48px; }
+      .hero-card { padding: 32px; }
+      .hero-title { font-size: 34px; }
+      .hero-actions { display: flex; flex-wrap: wrap; }
+      .kpi-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; }
+      .kpi-val { font-size: 18px; }
+      .two-col { grid-template-columns: 7fr 5fr; gap: 20px; }
+      .three-col { grid-template-columns: repeat(3, 1fr); gap: 16px; }
+      .forecast-grid { grid-template-columns: repeat(4, 1fr); }
+      .row-flex { flex-direction: row; align-items: center; justify-content: space-between; }
+      .guide-grid { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+      .map-shell { height: 560px; }
+      .seg-bar { display: inline-flex; width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" onclick="switchTab('overview')">강여임 여사 팔순 기념 오사카 가족 여행</button>
+      <nav class="desktop-nav" aria-label="주요 메뉴">
+        <button type="button" data-nav="overview" class="active" onclick="switchTab('overview')">홈</button>
+        <button type="button" data-nav="itinerary" onclick="switchTab('itinerary')">상세 일정</button>
+        <button type="button" data-nav="map" onclick="switchTab('map')">동선 지도</button>
+        <button type="button" data-nav="guide" onclick="switchTab('guide')">맛집 · 온천</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- 1. OVERVIEW TAB -->
+    <section id="panel-overview" class="view-panel active stack">
+      <div class="card hero-card">
+        <div class="hero-kicker">2027.01.01 (금) – 01.03 (일) · 총 9인 프라이빗 전세차 투어</div>
+        <h1 class="hero-title">2027 신년 오사카 9인 가족 여행<br/>2박 3일 모바일 가이드</h1>
+        <div class="hero-sub">호텔 한큐 레스파이어 오사카 2박 · 실내 60% · 대표 명소 30% · 소라니와 온천</div>
+        <div class="hero-actions">
+          <button type="button" class="btn-hero-light" onclick="switchTab('itinerary')">날짜별 상세 일정 →</button>
+          <button type="button" class="btn-hero-outline" onclick="openDayMap(1)">무료 동선 지도 보기</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="xs muted">출국 · 1월 1일 (금)</div>
+          <div class="kpi-val mono">08:15 → 09:55</div>
+          <div class="xs muted">청주(CJJ) → 간사이(KIX)</div>
+        </div>
+        <div class="kpi">
+          <div class="xs muted">귀국 · 1월 3일 (일)</div>
+          <div class="kpi-val mono">20:20 → 22:15</div>
+          <div class="xs muted">간사이(KIX) → 청주(CJJ)</div>
+        </div>
+        <div class="kpi">
+          <div class="xs muted">여행 인원 · 전용 이동</div>
+          <div class="kpi-val mono">총 9명 · 10인승 밴</div>
+          <div class="xs muted">도어 투 도어 전담 기사님</div>
+        </div>
+        <button type="button" class="kpi" style="cursor:pointer;" onclick="switchTab('itinerary')">
+          <div class="xs muted">일정 구성 밸런스</div>
+          <div class="kpi-val mono indigo">실내 60% · 명소 30%</div>
+          <div class="xs muted">휴식·이동 10% · 일정 보기 →</div>
+        </button>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="weather-top">
+            <div>
+              <div class="xs muted">실시간 현지 기상 (API 키 불필요)</div>
+              <h2 style="font-size:19px;margin-top:2px;">오사카 우메다 현재 날씨</h2>
+            </div>
+            <button type="button" class="btn-ghost sm-btn" onclick="loadLiveWeather()">새로고침</button>
+          </div>
+          <div id="weather-body" style="margin-top:12px;" class="small muted">오사카 실시간 날씨를 불러오는 중...</div>
+        </div>
+
+        <div class="card">
+          <div class="xs muted">항공 및 프라이빗 이동</div>
+          <h2 style="font-size:19px;margin-top:2px;margin-bottom:12px;">청주↔간사이 · 10인승 전세 밴</h2>
+          <div class="tip-box" style="margin-bottom:8px;">
+            <strong class="indigo">출국 · 2027.01.01 (금)</strong><br/>
+            <span class="mono" style="font-weight:700;">08:15 청주 → 09:55 간사이</span><br/>
+            <span class="muted xs">오전 06:15 청주공항 도착 권장 · Visit Japan Web QR 사전 등록으로 입국 수속 단축</span>
+          </div>
+          <div class="tip-box" style="margin-bottom:10px;">
+            <strong class="indigo">귀국 · 2027.01.03 (일)</strong><br/>
+            <span class="mono" style="font-weight:700;">20:20 간사이 → 22:15 청주</span><br/>
+            <span class="muted xs">17:45 간사이공항 도착 · 면세 쇼핑 후 라운지에서 여유롭게 탑승 대기</span>
+          </div>
+          <div class="xs muted">• 9명 전원 개별 좌석 + 대형 캐리어 6~8개 동시 적재<br/>• 오사카성·쿠로몬 시장·신세카이·소라니와 온천 바로 앞 승하차</div>
+        </div>
+      </div>
+
+      <div class="three-col">
+        <div class="card">
+          <div class="xs muted">2박 연박 숙소 · 우메다 실내 직결</div>
+          <h3 style="font-size:17px;margin:4px 0 6px;">호텔 한큐 레스파이어 오사카</h3>
+          <div class="small">요도바시 우메다 타워 직결로 추운 저녁에도 외투 없이 쇼핑·식사·마트 이용이 가능합니다. 9층 넓은 정원 뷰 라운지가 가족 집합에 최적입니다.</div>
+        </div>
+        <div class="card">
+          <div class="xs crimson" style="font-weight:600;">Day 1·2 대표 명소 30%</div>
+          <h3 style="font-size:17px;margin:4px 0 6px;">오사카성 · 쿠로몬 시장 · 신세카이</h3>
+          <div class="small">오사카성 공원 산책, 지붕 아케이드 쿠로몬 시장 먹거리 투어, 츠텐카쿠와 쿠시카츠 거리를 전용 밴으로 편안히 연결합니다.</div>
+        </div>
+        <div class="card">
+          <div class="xs indigo" style="font-weight:600;">Day 2 강력 추천 온천 · 차량 15분</div>
+          <h3 style="font-size:17px;margin:4px 0 6px;">소라니와 온천 오사카 베이 타워</h3>
+          <div class="small">야외 명소 산책 직후 추위와 피로를 녹이는 간사이 최대 실내 온천입니다. 프라이빗 가족탕(전세탕) 사전 예약을 추천합니다.</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="row-top" style="margin-bottom:8px;">
+            <h2 style="font-size:18px;">날짜별 핵심 동선 요약</h2>
+            <button type="button" class="btn-ghost sm-btn" onclick="switchTab('itinerary')">전체 일정 →</button>
+          </div>
+          
+      <div class="list-row row-flex">
+        <div>
+          <div class="mono xs muted">Day 1 · 2027.01.01 (금요일 · 신정) · 실내 60% · 명소 30%</div>
+          <div class="row-title">오사카성 공원 신년 산책 · 우메다 전망대 · 가족 개별실 디너</div>
+          <div class="muted xs">간사이공항 → 우메다 호텔 → 오사카성 공원 → 스카이빌딩 → 우메다 디너 → 호텔</div>
+        </div>
+        <button type="button" class="btn-outline sm-btn" onclick="openDayMap(1)">Day 1 지도</button>
+      </div>
+      <div class="list-row row-flex">
+        <div>
+          <div class="mono xs muted">Day 2 · 2027.01.02 (토요일 · 명소 투어 &amp; 온천) · 실내 55% · 명소 35%</div>
+          <div class="row-title">쿠로몬 시장 먹거리 · 신세카이 츠텐카쿠 · 소라니와 온천 &amp; 신사이바시</div>
+          <div class="muted xs">호텔 → 쿠로몬 시장 → 신세카이·츠텐카쿠 → 소라니와 온천 → 다이마루 신사이바시 → 난바 디너</div>
+        </div>
+        <button type="button" class="btn-outline sm-btn" onclick="openDayMap(2)">Day 2 지도</button>
+      </div>
+      <div class="list-row row-flex">
+        <div>
+          <div class="mono xs muted">Day 3 · 2027.01.03 (일요일 · 디저트 쇼핑 &amp; 귀국) · 실내 65% · 복합 쇼핑 25%</div>
+          <div class="row-title">한큐 백화점 디저트 · 아베노 하루카스 300 · 린쿠 아울렛 후 청주 귀국</div>
+          <div class="muted xs">호텔 체크아웃(짐 적재) → 한큐 백화점 → 아베노 하루카스 → 린쿠 아울렛 → 간사이공항</div>
+        </div>
+        <button type="button" class="btn-outline sm-btn" onclick="openDayMap(3)">Day 3 지도</button>
+      </div>
+        </div>
+        <div class="card">
+          <h2 style="font-size:18px;margin-bottom:8px;">함께하는 가족 (총 9명)</h2>
+          
+      <div class="list-row">
+        <div class="row-top"><strong>가족 어르신</strong><span class="mono indigo">1명</span></div>
+        <div class="small">어르신 1인</div>
+        <div class="muted xs">조용한 고층 · 엘리베이터 인접 객실 요청</div>
+      </div>
+      <div class="list-row">
+        <div class="row-top"><strong>우리 가족</strong><span class="mono indigo">4명</span></div>
+        <div class="small">부부 2인 · 성인 자녀 2인 (남 1, 여 1)</div>
+        <div class="muted xs">트윈/더블 2실 인접 배정 요청</div>
+      </div>
+      <div class="list-row">
+        <div class="row-top"><strong>처남 가족</strong><span class="mono indigo">4명</span></div>
+        <div class="small">처남 부부 2인 · 성인 자녀 2인 (남 1, 여 1)</div>
+        <div class="muted xs">트윈/더블 2실 인접 배정 요청</div>
+      </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ITINERARY TAB -->
+    <section id="panel-itinerary" class="view-panel stack">
+      <div>
+        <div class="xs muted">실내 60% · 대표 명소 30% 균형 일정</div>
+        <h1 style="font-size:24px;margin-top:2px;">2박 3일 오사카 가족 여행 타임라인</h1>
+      </div>
+      <div class="seg-bar" role="tablist" aria-label="일정 일차 선택">
+        <button type="button" class="seg-btn active" data-day-tab="1" onclick="showDay(1)">Day 1 · 01.01</button>
+        <button type="button" class="seg-btn" data-day-tab="2" onclick="showDay(2)">Day 2 · 01.02</button>
+        <button type="button" class="seg-btn" data-day-tab="3" onclick="showDay(3)">Day 3 · 01.03</button>
+      </div>
+      <div id="itinerary-content" class="stack"></div>
+    </section>
+
+    <!-- 3. MAP TAB (ZERO API KEY) -->
+    <section id="panel-map" class="view-panel stack">
+      <div>
+        <div class="xs muted">API 키 없이 바로 보는 실시간 차량 동선 · OpenStreetMap &amp; OSRM</div>
+        <h1 style="font-size:24px;margin-top:2px;">일자별 최적화 차량 동선 지도</h1>
+      </div>
+      <div class="seg-bar" role="tablist" aria-label="지도 일차 선택">
+        <button type="button" class="seg-btn active" data-map-day="1" onclick="selectMapDay(1)">Day 1</button>
+        <button type="button" class="seg-btn" data-map-day="2" onclick="selectMapDay(2)">Day 2</button>
+        <button type="button" class="seg-btn" data-map-day="3" onclick="selectMapDay(3)">Day 3</button>
+      </div>
+      <a id="driver-route-link" class="btn-primary" target="_blank" rel="noopener noreferrer" href="#">전세차 기사님용 전체 경로 열기 (Google 지도 앱) ↗</a>
+
+      <div class="two-col">
+        <div class="stack" style="gap:10px;">
+          <div class="map-shell"><div id="trip-map"></div></div>
+          <div class="map-bar">
+            <div class="xs">
+              <strong id="map-day-label">Day 1 차량 합계</strong> ·
+              <span id="map-dist" class="mono" style="font-weight:700;">계산 중...</span> ·
+              <span id="map-dur" class="mono indigo" style="font-weight:700;"></span>
+            </div>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn-outline sm-btn" onclick="fitCurrentMap()">전체 보기</button>
+              <button type="button" id="tile-toggle-btn" class="btn-outline sm-btn" onclick="toggleTileStyle()">파스텔 지도</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div id="map-stop-list-header" style="margin-bottom:10px;"></div>
+          <div id="map-stop-list" class="stack" style="gap:6px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. GUIDE TAB -->
+    <section id="panel-guide" class="view-panel stack">
+      <div class="row-top" style="flex-wrap:wrap;gap:10px;">
+        <div>
+          <div class="xs muted">라멘·우동 · 오코노미야키·타코야키 · 규카츠·초밥 · 간식·디저트 · 온천</div>
+          <h1 style="font-size:24px;margin-top:2px;">맛집 · 간식 · 쇼핑 · 추천 온천 (24곳)</h1>
+        </div>
+        <button type="button" id="saved-only-btn" class="btn-outline sm-btn" onclick="toggleSavedOnly()">★ 가족 찜 목록 (<span id="saved-count">0</span>)</button>
+      </div>
+      <div class="seg-scroll" role="tablist" aria-label="가이드 카테고리">
+        <button type="button" class="seg-btn active" data-guide-cat="all" onclick="setGuideFilter('all')">전체 24</button>
+        <button type="button" class="seg-btn" data-guide-cat="dining" onclick="setGuideFilter('dining')">인기 맛집</button>
+        <button type="button" class="seg-btn" data-guide-cat="snack" onclick="setGuideFilter('snack')">간식 · 디저트</button>
+        <button type="button" class="seg-btn" data-guide-cat="onsen" onclick="setGuideFilter('onsen')">추천 온천</button>
+        <button type="button" class="seg-btn" data-guide-cat="shopping" onclick="setGuideFilter('shopping')">유명 쇼핑</button>
+      </div>
+      <div id="guide-list" class="guide-grid"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="모바일 하단 메뉴">
+    <div class="bottom-nav-grid">
+      <button type="button" data-nav="overview" class="active" onclick="switchTab('overview')"><span class="nav-ico">⌂</span><span>홈</span></button>
+      <button type="button" data-nav="itinerary" onclick="switchTab('itinerary')"><span class="nav-ico">◷</span><span>일정</span></button>
+      <button type="button" data-nav="map" onclick="switchTab('map')"><span class="nav-ico">⌖</span><span>지도</span></button>
+      <button type="button" data-nav="guide" onclick="switchTab('guide')"><span class="nav-ico">★</span><span>맛집·온천</span></button>
+    </div>
+  </nav>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var DAYS_DATA = [{"day":1,"dateLabel":"2027.01.01","weekday":"금요일 · 신정","theme":"오사카성 공원 신년 산책 · 우메다 전망대 · 가족 개별실 디너","summary":"청주 출발 후 전용 밴으로 우메다 직행. 짐을 맡기고 따뜻한 실내 점심을 즐긴 뒤 오사카의 상징 오사카성 공원과 스카이빌딩 전망, 우메다 개별실 만찬으로 첫날을 채웁니다.","indoorRatio":"실내 60% · 명소 30%","walkingLevel":"평지 산책 + 실내 중심","vehiclePlan":"간사이공항 → 우메다 호텔 → 오사카성 공원 → 스카이빌딩 → 우메다 디너 → 호텔","stops":[{"id":"d1-kix","day":1,"order":1,"time":"09:55","title":"간사이 국제공항 도착 & 10인승 전용 밴 미팅","subtitle":"Kansai International Airport (KIX)","area":"간사이 공항","addressLabel":"오사카부 이즈미사노시 간사이공항 제1터미널","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 1층 전용 밴 픽업","description":"08:15 청주공항을 출발해 09:55 간사이공항 도착. 복잡한 전철 환승이나 짐 이동 없이 도착 로비 앞 따뜻한 전용 밴에 탑승해 우메다 호텔로 바로 이동합니다.","familyTip":"Visit Japan Web QR을 가족 전원 미리 캡처해 두면 입국 심사 대기를 크게 줄일 수 있습니다.","transitNote":"전용 10인승 밴 탑승 → 우메다까지 고속도로 직행 약 55분","mustTry":[],"shoppingTip":"","lat":34.434332,"lng":135.244197,"placeQuery":"Kansai International Airport Osaka Japan"},{"id":"d1-hotel","day":1,"order":2,"time":"11:30","title":"호텔 한큐 레스파이어 오사카 짐 보관 & 휴식","subtitle":"Hotel Hankyu RESPIRE OSAKA","area":"우메다","addressLabel":"오사카시 기타구 오후카초 1-1 (요도바시 우메다 타워)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 9층 정원 뷰 로비 & 쇼핑몰 직결","description":"2박 동안 머물 우메다 중심 거점 숙소입니다. 9명의 대형 캐리어를 모두 맡기고 두 손 가볍게 실내 엘리베이터를 타고 점심 식사로 향합니다.","familyTip":"정규 체크인(15:00) 전 9층 넓은 로비 라운지에서 화장실 정비와 따뜻한 음료로 가볍게 숨을 고릅니다.","transitNote":"호텔 9층 컨시어지에 캐리어 위탁 후 실내 통로로 점심 식당 이동","mustTry":[],"shoppingTip":"","lat":34.704587,"lng":135.496012,"placeQuery":"Hotel Hankyu RESPIRE OSAKA Umeda"},{"id":"d1-lunch","day":1,"order":3,"time":"12:30","title":"우메다 실내 점심 — 히츠마부시 빈초 또는 키지 오코노미야키","subtitle":"Grand Front Osaka & LINKS UMEDA","area":"우메다","addressLabel":"오사카시 기타구 오후카초 4-20 (그랜드 프론트 오사카)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 호텔 직결 난방 완비","description":"신정에도 활기찬 그랜드 프론트 오사카와 링크스 우메다에서 첫 끼를 따뜻하게 해결하고, 식후 디저트로 하브스 케이크나 리쿠로 치즈케이크를 맛봅니다.","familyTip":"1월 1일에도 영업하는 우메다 실내 식당가입니다. 든든한 장어덮밥(히츠마부시)이나 따뜻한 오코노미야키·우동 중 취향껏 나눠 즐기세요.","transitNote":"호텔에서 실내 연결 브릿지 도보 3~5분 (점심 후 전용 밴 15분 이동)","mustTry":["히츠마부시 빈초(나고야식 장어덮밥)","하브스(HARBS) 과일 밀크레이프","리쿠로 오지상 갓 구운 치즈케이크"],"shoppingTip":"링크스 우메다 지하 1층 대형 마트에서 객실용 제철 딸기(아마오우)·푸딩·음료를 미리 사두면 좋습니다.","lat":34.703964,"lng":135.494745,"placeQuery":"Grand Front Osaka Umeda"},{"id":"d1-osaka-castle","day":1,"order":4,"time":"14:30","title":"오사카성 공원 & 천수각 외관 관람 (대표 명소)","subtitle":"Osaka Castle Park & Tenshukaku","area":"오사카성 (주오구)","addressLabel":"오사카시 주오구 오사카조 1-1 (오사카성 천수각 · 공원)","settingType":"landmark","settingLabel":"대표 명소","indoorComfort":"유명 명소(야외) · 평탄한 공원길 & JO-TERRACE 실내 카페","description":"오사카 여행에서 빠질 수 없는 상징적 랜드마크입니다. 맑은 겨울 하늘 아래 황금 장식이 빛나는 천수각을 배경으로 가족 단체사진을 남기고, 해자 주변 평탄한 산책로와 실내 카페 거리를 여유롭게 거닙니다.","familyTip":"1월 1일 신정은 천수각 내부 휴관일이지만, 웅장한 천수각 외관과 해자·석벽 산책, 새해 참배객이 모이는 호코쿠 신사, JO-TERRACE 실내 카페 휴식이 모두 열려 있어 9인 가족 신년 단체사진 명소로 최고입니다. (천수각 내부 입장을 원하시면 1/2 오전으로 순서 교환 가능)","transitNote":"우메다에서 전용 밴 약 15분 이동 · 공원 입구 하차 및 로드트레인 활용 가능","mustTry":["오사카성 천수각 배경 9인 신년 가족사진","JO-TERRACE 따뜻한 말차 라떼 & 타코야키 간식"],"shoppingTip":"","lat":34.687183,"lng":135.525396,"placeQuery":"Osaka Castle Park Osaka"},{"id":"d1-sky","day":1,"order":5,"time":"16:45","title":"우메다 스카이 빌딩 공중정원 실내 전망 & 키지 오코노미야키 거리","subtitle":"Umeda Sky Building Kuchu Teien","area":"신우메다","addressLabel":"오사카시 기타구 오요도나카 1-1-88 (우메다 스카이 빌딩)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 39~40층 전면 통유리 전망 라운지","description":"오사카성 야외 산책 직후 따뜻한 초고층 실내 라운지에서 몸을 녹이며 해넘이와 야경을 한눈에 담는 코스입니다.","familyTip":"겨울 해 질 녘(17시 전후)에 맞춰 40층 따뜻한 실내 유리창 라운지에서 오사카 도심과 요도가와 강 노을을 편안히 감상합니다. 지하 1층 타키미코지 레트로 골목 구경도 재미있습니다.","transitNote":"오사카성에서 전용 밴 15분 이동 · 관람 후 호텔 체크인 및 휴식","mustTry":["40층 스카이 40 카페 따뜻한 라떼","지하 1층 타키미코지 오코노미야키 키지(Kiji) 구경"],"shoppingTip":"","lat":34.705293,"lng":135.490535,"placeQuery":"Umeda Sky Building Osaka"},{"id":"d1-dinner","day":1,"order":6,"time":"18:30","title":"우메다 가족 신년 만찬 — 카니도라쿠 우메다점 (9인 개별실)","subtitle":"Kani Doraku Umeda","area":"우메다","addressLabel":"오사카시 기타구 소네자키 2-15-20 (히가시우메다)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 9인 단독 개별실(다리 편한 좌석)","description":"새해 첫날 저녁을 장식하는 오사카 대표 대게 요리 전문점입니다. 자극적이지 않고 부드러운 가이세키 코스로 세 세대 모두 만족도가 높습니다.","familyTip":"9명 대가족이 한 공간에 모여 담백한 대게 샤브샤브와 솥밥을 즐기기 좋은 개별실입니다. 신정 저녁은 사전 예약이 필수입니다.","transitNote":"호텔 체크인·휴식 후 전용 밴 5분 이동 · 식사 후 호텔 도어 앞 안전 하차","mustTry":["대게 사시미 & 대게 샤브샤브 코스","게살 가마메시(솥밥)","부드러운 게살 차완무시"],"shoppingTip":"","lat":34.700595,"lng":135.499818,"placeQuery":"Kani Doraku Umeda Osaka"}]},{"day":2,"dateLabel":"2027.01.02","weekday":"토요일 · 명소 투어 & 온천","theme":"쿠로몬 시장 먹거리 · 신세카이 츠텐카쿠 · 소라니와 온천 & 신사이바시","summary":"오전에는 오사카의 생생한 명소 쿠로몬 시장과 신세카이·츠텐카쿠를 둘러보며 먹거리를 즐기고, 오후에는 소라니와 실내 온천으로 피로를 푼 뒤 신사이바시 쇼핑과 와규·라멘 저녁으로 이어집니다.","indoorRatio":"실내 55% · 명소 35%","walkingLevel":"아케이드·명소 산책 후 온천 힐링","vehiclePlan":"호텔 → 쿠로몬 시장 → 신세카이·츠텐카쿠 → 소라니와 온천 → 다이마루 신사이바시 → 난바 디너","stops":[{"id":"d2-kuromon","day":2,"order":1,"time":"09:45","title":"쿠로몬 시장 먹거리 투어 (대표 명소 · 지붕 아케이드)","subtitle":"Kuromon Ichiba Market","area":"닛폰바시 (미나미)","addressLabel":"오사카시 주오구 닛폰바시 2-4-1 (쿠로몬 시장)","settingType":"landmark","settingLabel":"대표 명소","indoorComfort":"유명 명소(아케이드) · 지붕이 있어 비·바람 차단","description":"신선한 해산물 구이부터 제철 딸기모찌, 와규 꼬치, 타코야키까지 오사카 명물 간식을 한자리에서 경험하는 오전 먹거리 산책 코스입니다.","familyTip":"‘오사카의 부엌’이라 불리는 활기찬 전통 시장입니다. 지붕 아케이드로 덮여 있어 겨울에도 걷기 좋으며, 9명이 조금씩 나눠 맛보는 길거리 간식 투어 재미가 쏠쏠합니다.","transitNote":"호텔 조식 후 09:20 출발 · 전용 밴 15분 이동 후 시장 입구 바로 하차","mustTry":["쿠로몬 딸기모찌(이치고 다이후쿠)","버터 간장 구운 가리비 & 참치 사시미","와규 꼬치 구이 & 신선한 멜론 주스"],"shoppingTip":"","lat":34.666443,"lng":135.507041,"placeQuery":"Kuromon Ichiba Market Osaka"},{"id":"d2-shinsekai","day":2,"order":2,"time":"11:30","title":"신세카이 & 츠텐카쿠 거리 산책 + 점심 (대표 명소)","subtitle":"Tsutenkaku & Shinsekai District","area":"신세카이 (나니와구)","addressLabel":"오사카시 나니와구 에비스히가시 1-18-6 (츠텐카쿠 · 신세카이)","settingType":"landmark","settingLabel":"대표 명소","indoorComfort":"유명 명소(야외 거리) · 상점가 아케이드 & 실내 식당 밀집","description":"옛 오사카의 정취와 화려한 간판 거리가 살아 있는 신세카이에서 츠텐카쿠를 배경으로 기념사진을 찍고, 오사카 명물 바삭한 쿠시카츠(꼬치튀김)로 즐거운 점심을 먹습니다.","familyTip":"화려한 대형 간판과 츠텐카쿠 타워가 어우러진 오사카 최고의 레트로 포토 존입니다. 점심은 원조 쿠시카츠 다루마 또는 따뜻한 츠루동탄·우동·회전초밥 중 가족 취향에 맞춰 즐기세요.","transitNote":"쿠로몬 시장에서 전용 밴 단 7분 이동 (남부권 직결 동선)","mustTry":["신세카이 원조 쿠시카츠 다루마(소고기·새우·연근 꼬치)","타코야키 와나카 갓 구운 문어빵","츠텐카쿠 전망 거리 가족 포토 스폿"],"shoppingTip":"","lat":34.652539,"lng":135.50631,"placeQuery":"Tsutenkaku Shinsekai Osaka"},{"id":"d2-solaniwa","day":2,"order":3,"time":"14:15","title":"소라니와 온천 오사카 베이 타워 (실내 온천 & 프라이빗 가족탕)","subtitle":"Solaniwa Onsen Osaka Bay Tower","area":"벤텐초 (베이 에리어)","addressLabel":"오사카시 미나토구 벤텐 1-2-3 (오사카 베이 타워)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 간사이 최대 실내 온천 테마파크 & 전세탕","description":"우메다와 미나미 모두에서 가까운 최신식 실내 온천 시설입니다. 유카타를 입고 실내 온천탕·전세탕·족욕·휴게 라운지에서 2시간 반 이상 넉넉하게 재충전합니다.","familyTip":"오전 명소 투어로 쌓인 다리 피로와 겨울 추위를 한 번에 녹이는 하이라이트입니다. 지하 1,000m 천연 온천수와 프라이빗 가족탕(전세탕), 넓은 실내 리클라이너 휴게실이 완비되어 있습니다. (희망 시 인근 가이유칸 수족관 선택 방문도 가능)","transitNote":"신세카이에서 전용 밴 약 15분 이동","mustTry":["천연 온천 프라이빗 가족탕(90분 사전 예약 추천)","온천 후 병우유 & 말차 소프트아이스크림","유카타 가족 단체 기념촬영"],"shoppingTip":"","lat":34.670215,"lng":135.459848,"placeQuery":"Solaniwa Onsen Osaka Bay Tower"},{"id":"d2-daimaru","day":2,"order":4,"time":"17:30","title":"다이마루 신사이바시 백화점 & 파르코 실내 쇼핑","subtitle":"Daimaru Shinsaibashi Main Building","area":"신사이바시","addressLabel":"오사카시 주오구 신사이바시스지 1-7-1 (다이마루 신사이바시)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 아르데코 본관 & 파르코 전 층 실내 연결","description":"명품·코스메틱·화과자부터 트렌디한 편집숍과 캐릭터 스토어(파르코)까지 9인 가족 각자의 쇼핑 취향을 한곳에서 충족하는 실내 쇼핑 거점입니다.","familyTip":"1월 2일은 일본 신년 첫 세일(하츠우리) 시작일입니다! 어르신은 다이마루 실내 티 라운지에서 쉬시고, 성인 자녀 4명은 파르코·신사이바시 아케이드에서 자유 쇼핑을 즐기기 완벽합니다.","transitNote":"소라니와 온천에서 전용 밴 15분 이동","mustTry":["파블로(PABLO) 미니 치즈타르트","도지마 롤(몽슈슈) 생크림 롤케이크"],"shoppingTip":"여권 지참 필수 · 다이마루 면세 카운터에서 일괄 텍스프리 환급 가능","lat":34.6725,"lng":135.500888,"placeQuery":"Daimaru Shinsaibashi Osaka"},{"id":"d2-wagyu","day":2,"order":5,"time":"19:15","title":"난바 · 호젠지 가족 저녁 — 마츠사카규 와규 야키니쿠 M (또는 이치란·규카츠)","subtitle":"Matsusakagyu Yakiniku M Hozenji Yokocho","area":"난바 · 도톤보리","addressLabel":"오사카시 주오구 난바 1-1-19 (호젠지 요코초)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 무연 로스터 프라이빗 개별실","description":"고즈넉한 호젠지 요코초 돌길 옆에 자리한 오사카 대표 마츠사카규 와규 명가에서 2일 차의 풍성한 저녁을 마무리합니다.","familyTip":"9인 가족이 오붓하게 즐기는 프리미엄 와규 개별실 디너입니다. 식사 후 도톤보리 글리코상 야경을 잠깐 구경하거나, 성인 자녀팀은 이치란 라멘·규카츠 모토무라·다이키수산 회전초밥 야식 탐방을 더해도 좋습니다.","transitNote":"다이마루에서 전용 밴 5분 · 식사 후 호텔 한큐 레스파이어로 편안히 복귀(약 15분)","mustTry":["마츠사카규 특선 모둠 코스","와규 스키야키풍 구이","갈릭 볶음밥 & 식후 도톤보리 야경 산책"],"shoppingTip":"","lat":34.667965,"lng":135.503318,"placeQuery":"Matsusakagyu Yakiniku M Hozenji Yokocho Osaka"}]},{"day":3,"dateLabel":"2027.01.03","weekday":"일요일 · 디저트 쇼핑 & 귀국","theme":"한큐 백화점 디저트 · 아베노 하루카스 300 · 린쿠 아울렛 후 청주 귀국","summary":"우메다에서 남쪽 간사이공항 방향으로 일직선으로 내려가는 동선입니다. 되돌아가는 이동 없이 백화점 디저트 쇼핑, 초고층 전망대, 공항 10분 앞 아울렛까지 알차게 즐기고 귀국합니다.","indoorRatio":"실내 65% · 복합 쇼핑 25%","walkingLevel":"공항 직선 최적화 · 짐 부담 제로","vehiclePlan":"호텔 체크아웃(짐 적재) → 한큐 백화점 → 아베노 하루카스 → 린쿠 아울렛 → 간사이공항","stops":[{"id":"d3-hankyu","day":3,"order":1,"time":"10:00","title":"한큐 백화점 우메다 본점 식품관 & 귀국 선물 쇼핑","subtitle":"Hankyu Umeda Main Store","area":"우메다","addressLabel":"오사카시 기타구 가쿠다초 8-7 (한큐 백화점 우메다 본점)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 호텔 지하 통로 도보 3분 연결","description":"일본 최고 수준을 자랑하는 한큐 우메다 본점 지하 식품관(데파치카)에서 가족과 지인 선물용 오사카 한정 과자·디저트를 여유롭게 고릅니다.","familyTip":"오전 10시 오픈과 함께 방문하면 바통도르·에쉬레·도지마 롤 등 인기 디저트를 긴 대기 없이 구매할 수 있습니다.","transitNote":"09:30 체크아웃 후 모든 캐리어를 전용 밴에 적재 → 빈손으로 쇼핑","mustTry":["바통도르(Bâton d’or) 프리미엄 포키","도지마 롤 & 에쉬레 버터 쿠키","슈가버터샌드트리"],"shoppingTip":"1층 해외 방문객 카운터에서 5% 게스트 쿠폰 발급 가능 (일부 식품 제외)","lat":34.702713,"lng":135.498432,"placeQuery":"Hankyu Umeda Main Store Osaka"},{"id":"d3-harukas","day":3,"order":2,"time":"12:15","title":"아베노 하루카스 300 실내 전망대 & 긴테츠 식당가 점심","subtitle":"Abeno Harukas 300 Observatory","area":"텐노지","addressLabel":"오사카시 아베노구 아베노스지 1-1-43 (아베노 하루카스)","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 지상 300m 58~60층 통유리 전망대 & 식당가","description":"간사이 최고층 초고층 빌딩에서 360도 오사카 파노라마를 따뜻하게 감상하고, 같은 건물 식당가에서 여유롭게 점심을 즐깁니다.","familyTip":"초고속 엘리베이터로 60층에 올라 오사카 시내와 전날 다녀온 오사카성·츠텐카쿠를 한눈에 내려다봅니다. 12~14층 식당가에서 규카츠·장어·우동·초밥 등 가족 취향대로 깔끔하게 점심을 드세요.","transitNote":"우메다에서 전용 밴 20분 남하 (공항 방향 일직선 동선)","mustTry":["하루카스 58층 스카이 가든 커피 & 소프트크림","긴테츠 식당가 우동·텐동·초밥 정식"],"shoppingTip":"","lat":34.645769,"lng":135.514007,"placeQuery":"Abeno Harukas 300 Osaka"},{"id":"d3-rinku","day":3,"order":3,"time":"15:00","title":"린쿠 프리미엄 아울렛 (공항 10분 전 여유 쇼핑 & 오션뷰 휴식)","subtitle":"Rinku Premium Outlets","area":"린쿠타운 (공항 인접)","addressLabel":"오사카부 이즈미사노시 린쿠오라이미나미 3-28","settingType":"hybrid","settingLabel":"실내·야외 복합","indoorComfort":"실내·야외 복합 · 오션뷰 실내 푸드홀 & 난방 매장 완비","description":"간사이공항에서 차량 10분 거리라 귀국 전 시간을 가장 안전하고 알차게 보내는 코스입니다. 200여 개 글로벌·일본 브랜드를 면세 혜택으로 둘러봅니다.","familyTip":"성인 자녀들이 아울렛 신년 세일 쇼핑을 즐기는 동안, 쉬고 싶은 가족은 따뜻한 씨사이드 실내 카페에서 오사카 바다를 보며 휴식하기 좋습니다.","transitNote":"아베노 하루카스에서 전용 밴 40분 (공항 연락교 바로 앞)","mustTry":["씨사이드 구역 실내 카페 말차 라떼","551 호라이 부타만 / 크레페 간식"],"shoppingTip":"17:20 집결 후 전용 밴으로 간사이공항 4층 출국장까지 10분 만에 도착","lat":34.405955,"lng":135.295708,"placeQuery":"Rinku Premium Outlets Izumisano Osaka"},{"id":"d3-kix-out","day":3,"order":4,"time":"17:45","title":"간사이 국제공항 출국 수속 & 면세점 마무리","subtitle":"Kansai International Airport (20:20 출발 → 22:15 청주 도착)","area":"간사이 공항","addressLabel":"오사카부 이즈미사노시 간사이공항 제1터미널 4층 출국장","settingType":"indoor","settingLabel":"실내 코스","indoorComfort":"실내 코스 · 4층 출발층 바로 앞 하차 & 대형 면세 구역","description":"리뉴얼된 간사이공항 면세점에서 마지막 선물을 챙기고, 편안히 탑승해 22:15 청주국제공항으로 귀국합니다.","familyTip":"전용 밴이 4층 출국장 입구에 바로 내려드려 무거운 캐리어 이동이 최소화됩니다. 출국 수속 후 로이스 초콜릿·도쿄바나나·위스키 면세 쇼핑과 라운지 휴식으로 마무리하세요.","transitNote":"20:20 KIX 출발 → 22:15 청주국제공항(CJJ) 안전 귀국","mustTry":["간사이공항 면세점 로이스(ROYCE) 생초콜릿","시로이 코이비토 & 도쿄바나나"],"shoppingTip":"","lat":34.434332,"lng":135.244197,"placeQuery":"Kansai International Airport Terminal 1 Osaka"}]}];
+    var GUIDE_DATA = [{"id":"g-ichiran","category":"dining","categoryLabel":"인기 맛집","name":"이치란 라멘 (도톤보리 별관 / 우메다점)","japaneseName":"一蘭 道頓堀店別館 · 梅田阪急東通店","area":"도톤보리 · 우메다","daySuggested":2,"placeQuery":"Ichiran Ramen Dotonbori Annex Osaka","highlight":"한국인 부동의 1위 돈코츠 라멘 · 비법 매운 소스 커스텀","signatureItems":["천연 돈코츠 라멘(비밀 소스 2~4배 추천)","반숙 소금 달걀 & 차슈 추가","말차 안닌도후(두부 푸딩)"],"groupNote":"도톤보리 본관보다 ‘도톤보리 별관’이 좌석 수가 훨씬 많아 9인 가족 대기 시간이 짧습니다. 1인 독서실 좌석 외에 테이블형 좌석도 문의 가능하며 한국어 주문 용지가 완비되어 있습니다.","priceGuide":"1인 ¥1,080 ~ ¥1,500","indoorNote":"전용 실내 매장 · 자판기 식권 결제"},{"id":"g-tsurutontan","category":"dining","categoryLabel":"인기 맛집","name":"츠루동탄 소우에몬초점 (세숫대야 우동)","japaneseName":"つるとんたん 宗右衛門町店","area":"도톤보리 · 소우에몬초","daySuggested":2,"placeQuery":"Tsurutontan Soemoncho Osaka","highlight":"거대한 그릇에 담겨 나오는 쫄깃한 명품 수타 우동 · 9인 단체석 최적","signatureItems":["명란 크림 우동(한국인 인기 1위)","유부·소고기 카레 우동","스키야키 우동 & 덴푸라 세트"],"groupNote":"면 양을 1~3인분(최대 3타마)까지 추가 비용 없이 고를 수 있어 대가족 만족도가 매우 높습니다. 넓은 테이블석과 룸을 갖춰 9인 식사 장소로도 훌륭합니다.","priceGuide":"1인 ¥1,300 ~ ¥2,200","indoorNote":"쾌적한 대형 실내 매장 · 예약 가능"},{"id":"g-kamukura","category":"dining","categoryLabel":"인기 맛집","name":"도톤보리 카무쿠라 라멘","japaneseName":"どうとんぼり神座 道頓堀店","area":"도톤보리 · 루쿠아 우메다","daySuggested":1,"placeQuery":"Dotonbori Kamukura Ramen Osaka","highlight":"배추가 듬뿍 들어간 깔끔·시원한 국물 · 느끼하지 않은 오사카 소울 라멘","signatureItems":["오이시이 라멘(달큰한 배추 육수)","차슈·파·반숙 계란 토핑","바삭한 가라아게 & 교자"],"groupNote":"진한 돼지뼈 국물이 부담스러운 가족 구성원에게 가장 추천하는 라멘입니다. 시원하고 깊은 간장 베이스 국물이라 한국인 입맛에 호불호가 거의 없습니다.","priceGuide":"1인 ¥850 ~ ¥1,350","indoorNote":"실내 쾌적 좌석 · 우메다 루쿠아점도 이용 편리"},{"id":"g-kiji","category":"dining","categoryLabel":"인기 맛집","name":"오코노미야키 키지 (Kiji) 우메다 스카이빌딩점","japaneseName":"お好み焼き きじ 梅田スカイビル店","area":"신우메다 (스카이빌딩 B1)","daySuggested":1,"placeQuery":"Okonomiyaki Kiji Umeda Sky Building Osaka","highlight":"오사카 3대 오코노미야키 성지 · 감칠맛 폭발 모단야키","signatureItems":["모단야키(볶음면+계란+양배추)","스지야키(소 힘줄 오코노미야키)","오징어·돼지고기 부타타마"],"groupNote":"Day 1 우메다 스카이빌딩 전망대 바로 아래층(지하 1층 타키미코지)에 있어 동선 낭비가 없습니다. 9명은 2~3개 테이블로 나눠 앉으면 철판에서 바로 구워 주시는 맛을 생생히 즐길 수 있습니다.","priceGuide":"1인 ¥1,100 ~ ¥1,600","indoorNote":"스카이빌딩 지하 1층 실내 레트로 식당가"},{"id":"g-wanaka","category":"dining","categoryLabel":"인기 맛집","name":"타코야키 도라쿠 와나카 (Wanaka)","japaneseName":"たこ焼道楽 わなか 千日前本店","area":"난바 · 쿠로몬 인근 · 신세카이","daySuggested":2,"placeQuery":"Takoyaki Doraku Wanaka Sennichimae Osaka","highlight":"겉바속촉 오사카 1등 타코야키 · 4가지 맛 샘플러(오오이리)","signatureItems":["오오이리(소스·소금·간장·명태마요 4종 세트)","타코센(새우센베이 사이에 끼운 타코야키)","갓 구운 오리지널 가쓰오부시"],"groupNote":"쿠로몬 시장과 신세카이·난바 일대에 지점이 있어 Day 2 명소 투어 중 갓 구운 타코야키를 나눠 먹기 최고입니다. 속이 매우 뜨거우니 호호 불어 드세요.","priceGuide":"8알 ¥650 ~ ¥750","indoorNote":"1층 테이크아웃 + 2층 실내 이트인 좌석 완비"},{"id":"g-chibo","category":"dining","categoryLabel":"인기 맛집","name":"치보 (Chibo) 도톤보리 본점","japaneseName":"千房 道頓堀ビル店","area":"도톤보리","daySuggested":2,"placeQuery":"Chibo Okonomiyaki Dotonbori Osaka","highlight":"깔끔한 다층 실내 철판구이 · 9인 가족이 쾌적하게 즐기는 오코노미야키","signatureItems":["도톤보리야키(돼지·새우·오징어·치즈 풀토핑)","히로시마풍 야키소바","마요네즈 퍼포먼스"],"groupNote":"건물 전체가 치보 매장이라 좌석이 넉넉하고 쾌적합니다. 연기가 적고 의자가 편안해 9인 가족이 함께 앉아 철판 요리를 즐기기에 좋습니다.","priceGuide":"1인 ¥1,600 ~ ¥2,500","indoorNote":"대형 실내 멀티플로어 매장 · 예약 추천"},{"id":"g-motomura","category":"dining","categoryLabel":"인기 맛집","name":"규카츠 모토무라 (난바 / 우메다 루쿠아점)","japaneseName":"牛かつ もと村 難波店","area":"난바 · 우메다","daySuggested":2,"placeQuery":"Gyukatsu Motomura Namba Osaka","highlight":"개인 화로에 취향껏 구워 먹는 바삭·촉촉 소고기 규카츠","signatureItems":["규카츠 보리밥 정식(130g / 260g)","명란젓 & 마(토로로) 세트","와사비 간장 & 특제 호스래디시 소스"],"groupNote":"성인 자녀들이 가장 좋아하는 오사카 필수 맛집입니다. 1인 화로에 원하는 굽기로 익혀 먹을 수 있어 모든 연령대가 즐기기 좋으며, 오픈 시간(11시) 전후 방문 시 대기가 적습니다.","priceGuide":"1인 ¥1,900 ~ ¥2,800","indoorNote":"실내 난방 완비 · 한국어 안내 메뉴판"},{"id":"g-daikisuisan","category":"dining","categoryLabel":"인기 맛집","name":"다이키수산 회전초밥 도톤보리점","japaneseName":"大起水産回転寿司 道頓堀店","area":"도톤보리 (난바)","daySuggested":2,"placeQuery":"Daiki Suisan Kaitenzushi Dotonbori Osaka","highlight":"산지 직송 참다랑어(혼마구로) · 합리적 가격의 고품질 회전초밥","signatureItems":["생참치 대뱃살(오도로)·중뱃살(주도로)","연어 3종 & 구운 장어 초밥","따뜻한 바지락 미소국 & 계란찜"],"groupNote":"수산 유통사 직영이라 회가 두툼하고 신선도가 뛰어납니다. 박스형 테이블석이 있어 9인이 두 테이블로 나뉘어 원하는 접시만 골라 먹기 부담 없습니다.","priceGuide":"1접시 ¥110 ~ ¥550 (1인 평균 ¥2,000~¥3,000)","indoorNote":"넓은 실내 박스석 · 한국어 태블릿 주문 가능"},{"id":"g-daruma","category":"dining","categoryLabel":"인기 맛집","name":"신세카이 원조 쿠시카츠 다루마 본점","japaneseName":"元祖串かつ だるま 新世界総本店","area":"신세카이 (츠텐카쿠 바로 앞)","daySuggested":2,"placeQuery":"Kushikatsu Daruma Shinsekai Osaka","highlight":"신세카이 필수 먹거리 · 바삭하고 고소한 오사카 명물 꼬치튀김","signatureItems":["신세카이 세트(소고기·새우·아스파라거스·치즈·떡)","도테야키(된장 소힘줄 조림)","시원한 생맥주 & 아삭한 양배추"],"groupNote":"신세카이 본점 외에도 바로 옆 츠텐카쿠점·잔잔요코초점이 넓어 9인 단체 입장이 수월합니다. 얇은 튀김옷이라 느끼하지 않고 가족 모두 재미있게 골라 먹을 수 있습니다.","priceGuide":"1인 ¥1,800 ~ ¥2,800","indoorNote":"신세카이 아케이드 실내 매장 · 한국어 메뉴판"},{"id":"g-kanidoraku","category":"dining","categoryLabel":"인기 맛집","name":"카니도라쿠 우메다점 (9인 개별실 대게 만찬)","japaneseName":"かに道楽 梅田店","area":"우메다 (호텔서 차량 5분)","daySuggested":1,"placeQuery":"Kani Doraku Umeda Osaka","highlight":"Day 1 신년 가족 만찬 추천 · 담백한 대게 샤브샤브 개별실","signatureItems":["대게 사시미 & 대게 샤브샤브","부드러운 게살 차완무시(계란찜)","대게 솥밥(가마메시)"],"groupNote":"짜지 않고 부드러워 3세대 9인 가족 모두 만족도가 높습니다. 다리가 편한 호리고타츠/의자식 개별실을 최소 1~2개월 전 사전 예약하세요.","priceGuide":"1인 ¥8,000 ~ ¥14,000 (가이세키 코스)","indoorNote":"쾌적한 실내 개별실 · 엘리베이터 직결"},{"id":"g-wagyu-m","category":"dining","categoryLabel":"인기 맛집","name":"마츠사카규 야키니쿠 M 호젠지 요코초점","japaneseName":"松阪牛焼肉 M 法善寺横丁店","area":"난바 · 호젠지","daySuggested":2,"placeQuery":"Matsusakagyu Yakiniku M Hozenji Yokocho Osaka","highlight":"일본 3대 와규 마츠사카규 · 9인 프라이빗 룸 프리미엄 야키니쿠","signatureItems":["마츠사카규 특선 6종 모둠","안심 & 등심 샤브야키","갈릭 볶음밥 & 한국어 메뉴판"],"groupNote":"마블링이 곱고 부드러워 온 가족이 감탄하는 와규 명가입니다. 무연 로스터와 개별실이 있어 옷에 냄새 배임이 적고 9명 모임에 최적입니다.","priceGuide":"1인 ¥9,000 ~ ¥15,000","indoorNote":"고급 실내 프라이빗 룸 완비"},{"id":"g-hitsumabushi","category":"dining","categoryLabel":"인기 맛집","name":"히츠마부시 빈초 그랜드 프론트 오사카점","japaneseName":"ひつまぶし備長 グランフロント大阪店","area":"우메다 (호텔 실내 연결)","daySuggested":1,"placeQuery":"Grand Front Osaka Hitsumabushi Bincho","highlight":"겉바속촉 비장탄 숯불 장어덮밥 · 따뜻한 오차즈케 보양 점심","signatureItems":["히츠마부시(3가지 방식으로 즐기는 장어덮밥)","따뜻한 녹차 육수 오차즈케","장어 계란말이(우마키)"],"groupNote":"호텔 한큐 레스파이어에서 찬바람 맞지 않고 실내 통로로 바로 이동할 수 있어 도착 첫날 점심으로 가장 추천합니다.","priceGuide":"1인 ¥4,200 ~ ¥5,800","indoorNote":"그랜드 프론트 남관 7층 실내 식당가"},{"id":"g-kuromon-mochi","category":"snack","categoryLabel":"간식 · 디저트","name":"쿠로몬 시장 딸기모찌(이치고 다이후쿠) & 구운 가리비","japaneseName":"黒門市場 いちご大福 · 焼きホタテ","area":"쿠로몬 시장 (닛폰바시)","daySuggested":2,"placeQuery":"Kuromon Ichiba Market Osaka","highlight":"1월 제철 생딸기가 통째로 들어간 쫄깃한 모찌 & 즉석 해산물 간식","signatureItems":["겨울 제철 생딸기 다이후쿠(딸기모찌)","버터 간장 구운 왕가리비","신선한 멜론 컵 & 와규 꼬치"],"groupNote":"1월은 일본 딸기가 가장 달고 맛있는 제철입니다! 시장 내 전통 화과자 가게(산페이 등)의 딸기모찌와 즉석 구운 가리비를 9명이 다양하게 나눠 맛보세요.","priceGuide":"딸기모찌 1개 ¥350~¥500 / 가리비 ¥800~","indoorNote":"지붕이 덮인 아케이드 시장 · 휴게 공간 이용 가능"},{"id":"g-pablo","category":"snack","categoryLabel":"간식 · 디저트","name":"파블로 (PABLO) 치즈타르트","japaneseName":"焼きたてチーズタルト専門店 PABLO","area":"신사이바시 · 우메다","daySuggested":2,"placeQuery":"PABLO Cheese Tart Shinsaibashi Osaka","highlight":"바삭한 타르트지 속 부드럽게 녹아내리는 오사카 대표 치즈타르트","signatureItems":["파블로 미니 플레인 치즈타르트","우지 말차 & 초콜릿 미니 타르트","겨울 한정 딸기 치즈타르트"],"groupNote":"손바닥 크기 ‘파블로 미니’ 6개입 박스를 사면 전세 차량 이동 중이나 호텔 객실에서 9명이 깔끔하게 하나씩 나눠 먹기 좋습니다.","priceGuide":"미니 1개 ¥280 ~ ¥350","indoorNote":"아케이드·역사 실내 테이크아웃 매장"},{"id":"g-dojima-pudding","category":"snack","categoryLabel":"간식 · 디저트","name":"도지마 롤 (몽슈슈) & 오하요 저지 우유 푸딩","japaneseName":"パティスリー モンシェール 堂島ロール · ジャージー牛乳プリン","area":"한큐 우메다 B1 · 다이마루 · 인근 편의점","daySuggested":3,"placeQuery":"Moncher Hankyu Umeda Main Store Osaka","highlight":"오사카 발상지 명품 생크림 롤케이크 + 일본 필수 부드러운 우유 푸딩","signatureItems":["몽슈슈 오리지널 도지마 롤(하프/홀)","오하요 저지 우유 푸딩(세븐일레븐·로손)","모로조프(Morozoff) 커스터드 글라스 푸딩"],"groupNote":"한큐 백화점 지하 1층에서 도지마 롤과 모로조프 푸딩을 함께 살 수 있으며, 저녁에는 호텔 1층 편의점에서 오하요 저지 우유 푸딩을 야식 디저트로 꼭 맛보세요.","priceGuide":"도지마 롤 하프 약 ¥972 / 저지 푸딩 약 ¥200","indoorNote":"백화점 지하 식품관 & 호텔 인접 편의점"},{"id":"g-rikuro","category":"snack","categoryLabel":"간식 · 디저트","name":"리쿠로 오지상 갓 구운 치즈케이크","japaneseName":"りくろーおじさんの店","area":"우메다 다이마루 / 난바 본점","daySuggested":1,"placeQuery":"Rikuro Ojisan no Mise Daimaru Umeda","highlight":"오사카 한국인 1등 간식 · 폭신하고 촉촉한 갓 구운 수플레 치즈케이크","signatureItems":["갓 구운 치즈케이크 (바닥 건포도 포인트)","딸랑 종소리와 함께 나오는 따끈한 치즈케이크"],"groupNote":"많이 달지 않고 사르르 녹아 모든 세대가 좋아합니다. 난바 본점보다 우메다 다이마루 지하 매장이 상대적으로 대기가 짧아 숙소로 가져가기 편리합니다.","priceGuide":"1홀 약 ¥1,065 (가성비 최상)","indoorNote":"백화점 지하 실내 매장"},{"id":"g-551","category":"snack","categoryLabel":"간식 · 디저트","name":"551 호라이 (HORAI) 부타만 & 슈마이","japaneseName":"551蓬莱","area":"우메다 / 난바 / 간사이공항","daySuggested":2,"placeQuery":"551 Horai Umeda Hanshin Osaka","highlight":"간사이에서만 맛보는 따끈한 육즙 가득 돼지고기 만두","signatureItems":["부타만(돼지고기 찐빵 만두)","에비슈마이(새우 슈마이)","달콤새콤 탕수육(아마즈당고)"],"groupNote":"전세 차량 이동 중 출출할 때 따끈하게 나눠 먹기 최고입니다. 동봉된 연겨자를 살짝 찍어 먹으면 감칠맛이 배가 됩니다.","priceGuide":"부타만 4개입 약 ¥920","indoorNote":"지하상가·백화점·공항 실내 매장"},{"id":"g-harbs","category":"snack","categoryLabel":"간식 · 디저트","name":"하브스 (HARBS) 과일 밀크레이프","japaneseName":"ハーブス 大丸梅田店","area":"우메다 (호텔 도보 3분)","daySuggested":1,"placeQuery":"HARBS Daimaru Umeda Osaka","highlight":"제철 생과일이 층층이 쌓인 오사카 대표 프리미엄 티타임","signatureItems":["시그니처 과일 밀크레이프","겨울 한정 딸기 크림 케이크","로열 밀크티 & 핸드드립 커피"],"groupNote":"생크림이 가볍고 과일이 신선해 세대 불문 만족도가 높습니다. 9명 매장 대기가 길면 테이크아웃해 호텔 9층 라운지나 객실에서 여유롭게 드세요.","priceGuide":"케이크 1조각 ¥980~¥1,100 / 음료 ¥750~","indoorNote":"백화점 내부 실내 카페"},{"id":"g-batondor","category":"snack","categoryLabel":"간식 · 디저트","name":"바통도르 (Bâton d’or) 프리미엄 포키","japaneseName":"バトンドール 阪急うめだ本店","area":"한큐 백화점 우메다 본점 B1","daySuggested":3,"placeQuery":"Hankyu Umeda Main Store Osaka","highlight":"간사이 한정 ‘명품 빼빼로’ · 귀국 지인 선물 1순위","signatureItems":["슈가버터 스틱","우지 말차 & 딸기 초콜릿","고급 선물 박스 패키지"],"groupNote":"간사이 주요 백화점에서만 구매 가능해 귀국 선물로 인기가 높습니다. Day 3 오전 10시 한큐 백화점 오픈과 함께 들러 구매하세요.","priceGuide":"1상자 ¥648 ~ ¥1,200","indoorNote":"한큐 백화점 지하 1층 실내 식품관"},{"id":"g-solaniwa","category":"onsen","categoryLabel":"추천 온천","name":"소라니와 온천 오사카 베이 타워","japaneseName":"空庭温泉 OSAKA BAY TOWER","area":"벤텐초 (우메다서 차량 15분)","daySuggested":2,"placeQuery":"Solaniwa Onsen Osaka Bay Tower","highlight":"Day 2 강력 추천 온천 · 프라이빗 가족탕(전세탕) 완비 실내 테마파크","signatureItems":["지하 1,000m 천연 약알칼리성 온천","프라이빗 전세탕(가족탕 10실)","유카타 산책 & 리클라이너 휴게실"],"groupNote":"우메다 숙소와 신세카이·신사이바시 모두에서 차량 15분 거리로 접근성이 뛰어납니다. 전세탕(대절탕)을 사전 예약하면 9인 가족이 프라이빗하고 쾌적하게 온천욕을 즐길 수 있습니다.","priceGuide":"입장료 약 ¥2,640~ / 프라이빗 가족탕 별도 ¥8,800~(90분)","indoorNote":"전 구역 실내 난방 · 엘리베이터 완벽 지원"},{"id":"g-naniwanoyu","category":"onsen","categoryLabel":"추천 온천","name":"천연온천 나니와노유 (우메다 초근거리 대안)","japaneseName":"天然温泉 なにわの湯","area":"우메다 인근 (호텔서 차량 8분)","daySuggested":1,"placeQuery":"Naniwa no Yu Onsen Osaka","highlight":"우메다 호텔에서 가장 가까운 8층 고층 천연 미인탕","signatureItems":["8층 고층 천연 알칼리 온천","실내 탄산탕 & 미스트 사우나","현지인 사랑받는 깔끔한 시설"],"groupNote":"호텔 한큐 레스파이어에서 차량 8분 초근거리입니다. 프라이빗 가족탕은 없어 메인 온천은 소라니와를 추천하며, 1일차 저녁 가벼운 온천욕이나 자녀팀 자유 방문으로 좋습니다.","priceGuide":"입장료 약 ¥900~¥1,000 (가성비 최상)","indoorNote":"실내 대형 온천탕 + 옥상 노천탕 선택 이용"},{"id":"g-hankyu-mall","category":"shopping","categoryLabel":"유명 쇼핑센터","name":"한큐 백화점 우메다 본점 & 링크스 우메다","japaneseName":"阪急うめだ本店 · LINKS UMEDA","area":"우메다 (호텔 직결~도보 3분)","daySuggested":3,"placeQuery":"LINKS UMEDA Yodobashi Osaka","highlight":"숙소 바로 앞 오사카 최대 실내 쇼핑 타운 · 데파치카 & 드럭스토어","signatureItems":["한큐 지하 식품관(데파치카)","유니클로·요도바시 카메라·대형 마트","명품·화장품·고급 손수건"],"groupNote":"호텔 한큐 레스파이어와 링크스 우메다가 건물로 직결되어 있어 추운 밤에도 외투 없이 드럭스토어·마트·카페를 편하게 이용할 수 있습니다.","priceGuide":"5,500엔 이상 면세 환급 (여권 지참)","indoorNote":"호텔 직결 및 지하 실내 아케이드 완비"},{"id":"g-daimaru-mall","category":"shopping","categoryLabel":"유명 쇼핑센터","name":"다이마루 신사이바시 & 신사이바시 파르코","japaneseName":"大丸心斎橋店 · 心斎橋PARCO","area":"신사이바시","daySuggested":2,"placeQuery":"Daimaru Shinsaibashi Osaka","highlight":"1월 2일 신년 첫 세일(하츠우리) · 세대별 취향 맞춤 실내 쇼핑","signatureItems":["명품 부티크 & 백화점 코스메틱","파르코 캐릭터·트렌디 패션(자녀 추천)","우아한 실내 티 라운지"],"groupNote":"본관과 파르코가 실내 통로로 연결되어 있어 휴식파는 백화점 라운지에서 차를 마시고, 쇼핑파는 파르코·편집숍을 자유롭게 둘러보기 좋습니다.","priceGuide":"면세 혜택 + 백화점 게스트 할인","indoorNote":"본관–파르코 전 층 실내 연결"},{"id":"g-rinku-outlet","category":"shopping","categoryLabel":"유명 쇼핑센터","name":"린쿠 프리미엄 아울렛","japaneseName":"りんくうプレミアム・アウトレット","area":"린쿠타운 (간사이공항 차량 10분)","daySuggested":3,"placeQuery":"Rinku Premium Outlets Izumisano Osaka","highlight":"귀국 직전 마지막 쇼핑 & 오션뷰 실내 휴식 스폿","signatureItems":["폴로·코치·나이키·아식스·일본 셀렉트숍","신년 특별 아울렛 세일","오션뷰 실내 푸드홀 & 카페"],"groupNote":"모든 캐리어가 전세 밴에 실려 있어 두 손 가볍게 구경할 수 있으며, 간사이공항까지 단 10분 거리라 귀국길 시간 관리가 완벽합니다.","priceGuide":"아울렛 할인가 + 추가 면세(Tax-Free)","indoorNote":"실내 대형 푸드홀·라운지 및 매장별 난방 완비"}];
+    var SAVE_KEY = 'osaka_gh_saved_spots_v1';
+    var state = {
+      tab: 'overview',
+      day: 1,
+      mapDay: 1,
+      focusedStopId: null,
+      tileStyle: 'osm',
+      guideFilter: 'all',
+      savedOnly: false,
+      savedIds: ['g-solaniwa', 'g-ichiran', 'g-kiji', 'g-kuromon-mochi', 'g-rikuro']
+    };
+    try {
+      var stored = localStorage.getItem(SAVE_KEY);
+      if (stored) state.savedIds = JSON.parse(stored);
+    } catch (e) {}
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('.view-panel').forEach(function(el) {
+        el.classList.toggle('active', el.id === 'panel-' + tab);
+      });
+      document.querySelectorAll('[data-nav]').forEach(function(btn) {
+        btn.classList.toggle('active', btn.getAttribute('data-nav') === tab);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tab === 'map') {
+        setTimeout(function() {
+          ensureMapInit();
+          if (leafletMap) leafletMap.invalidateSize(false);
+          renderDayOnMap(state.mapDay, state.focusedStopId);
+        }, 80);
+      }
+    }
+
+    /* ===== ITINERARY ===== */
+    function showDay(dayNum) {
+      state.day = dayNum;
+      document.querySelectorAll('[data-day-tab]').forEach(function(b) {
+        b.classList.toggle('active', Number(b.getAttribute('data-day-tab')) === dayNum);
+      });
+      var d = DAYS_DATA.find(function(x) { return x.day === dayNum; }) || DAYS_DATA[0];
+      var html = '<div class="card">' +
+        '<div class="mono xs muted">' + esc(d.dateLabel) + ' · ' + esc(d.weekday) + ' · ' + esc(d.indoorRatio) + '</div>' +
+        '<h2 style="font-size:19px;margin:4px 0 6px;">' + esc(d.theme) + '</h2>' +
+        '<div class="small" style="margin-bottom:10px;">' + esc(d.summary) + '</div>' +
+        '<div class="xs muted" style="margin-bottom:12px;"><strong>전용 밴 동선:</strong> ' + esc(d.vehiclePlan) + '</div>' +
+        '<button type="button" class="btn-primary" style="width:100%;" onclick="openDayMap(' + d.day + ')">Day ' + d.day + ' 동선 지도 보기</button>' +
+      '</div>';
+
+      d.stops.forEach(function(s) {
+        var mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.placeQuery);
+        var cls = s.settingType === 'landmark' ? 'order-badge landmark' : 'order-badge';
+        var tone = s.settingType === 'landmark' ? 'crimson' : 'indigo';
+        html += '<article class="stop-card">' +
+          '<div class="stop-head">' +
+            '<div style="text-align:center;">' +
+              '<div class="' + cls + ' mono">' + s.order + '</div>' +
+              '<div class="mono xs" style="margin-top:4px;font-weight:700;">' + esc(s.time) + '</div>' +
+            '</div>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="xs muted"><span class="' + tone + '" style="font-weight:700;">' + esc(s.settingLabel) + '</span> · ' + esc(s.area) + '</div>' +
+              '<h3 style="font-size:17px;margin:3px 0;">' + esc(s.title) + '</h3>' +
+              '<div class="xs muted">' + esc(s.indoorComfort) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="small">' + esc(s.description) + '</div>' +
+          '<div class="tip-box"><strong class="indigo">9인 가족 관람 · 편의 팁:</strong> ' + esc(s.familyTip) + '</div>' +
+          '<div class="tip-box"><strong>차량 이동:</strong> ' + esc(s.transitNote) + '</div>' +
+          (s.mustTry.length ? '<div class="food-box"><strong class="crimson">추천 먹거리 · 포인트:</strong> ' + s.mustTry.map(esc).join(' · ') + '</div>' : '') +
+          (s.shoppingTip ? '<div class="tip-box"><strong class="indigo">쇼핑 팁:</strong> ' + esc(s.shoppingTip) + '</div>' : '') +
+          '<div class="btn-row-2">' +
+            '<button type="button" class="btn-outline" onclick="inspectStopOnMap(' + s.day + ', \'' + s.id + '\')">지도에서 보기</button>' +
+            '<a class="btn-ghost" target="_blank" rel="noopener noreferrer" href="' + mapUrl + '">구글 지도 앱 ↗</a>' +
+          '</div>' +
+        '</article>';
+      });
+      document.getElementById('itinerary-content').innerHTML = html;
+    }
+
+    /* ===== ZERO-KEY LEAFLET + OSRM MAP ===== */
+    var leafletMap = null;
+    var tileLayer = null;
+    var activeMarkers = {};
+    var activeLine = null;
+    var routeCache = {};
+
+    function haversineMeters(a, b) {
+      var R = 6371000;
+      var dLat = (b.lat - a.lat) * Math.PI / 180;
+      var dLng = (b.lng - a.lng) * Math.PI / 180;
+      var h = Math.sin(dLat/2)*Math.sin(dLat/2) +
+              Math.cos(a.lat*Math.PI/180)*Math.cos(b.lat*Math.PI/180)*Math.sin(dLng/2)*Math.sin(dLng/2);
+      return 2 * R * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+    }
+    function buildFallbackRoute(stops) {
+      var coords = stops.map(function(s) { return [s.lat, s.lng]; });
+      var legs = [];
+      for (var i = 0; i < stops.length - 1; i++) {
+        var dist = Math.round(haversineMeters(stops[i], stops[i+1]) * 1.25);
+        var dur = Math.max(240, Math.round((dist / 1000 / 32) * 3600));
+        legs.push({ dist: dist, dur: dur });
+      }
+      return {
+        coords: coords,
+        exact: false,
+        legs: legs,
+        totalDist: legs.reduce(function(a, b) { return a + b.dist; }, 0),
+        totalDur: legs.reduce(function(a, b) { return a + b.dur; }, 0)
+      };
+    }
+    function fmtKm(m) { return (m / 1000).toFixed(1) + ' km'; }
+    function fmtMin(s) {
+      var m = Math.max(1, Math.round(s / 60));
+      if (m < 60) return '약 ' + m + '분';
+      var h = Math.floor(m / 60), r = m % 60;
+      return r ? ('약 ' + h + '시간 ' + r + '분') : ('약 ' + h + '시간');
+    }
+
+    function applyTileLayer() {
+      if (!leafletMap || typeof L === 'undefined') return;
+      if (tileLayer) leafletMap.removeLayer(tileLayer);
+      var url = state.tileStyle === 'osm'
+        ? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+        : 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png';
+      var attr = state.tileStyle === 'osm' ? '&copy; OpenStreetMap contributors' : '&copy; 国土地理院 (GSI Japan)';
+      tileLayer = L.tileLayer(url, { attribution: attr, maxZoom: state.tileStyle === 'osm' ? 19 : 18 }).addTo(leafletMap);
+      document.getElementById('tile-toggle-btn').textContent = state.tileStyle === 'osm' ? '파스텔 지도' : '기본 지도';
+    }
+
+    function toggleTileStyle() {
+      state.tileStyle = state.tileStyle === 'osm' ? 'gsi' : 'osm';
+      applyTileLayer();
+    }
+
+    function ensureMapInit() {
+      if (leafletMap || typeof L === 'undefined') return;
+      leafletMap = L.map('trip-map', { center: [34.685, 135.5], zoom: 12, zoomControl: true });
+      applyTileLayer();
+      window.addEventListener('resize', function() {
+        if (leafletMap) leafletMap.invalidateSize(false);
+      });
+    }
+
+    function openDayMap(dayNum) {
+      state.mapDay = dayNum;
+      state.focusedStopId = null;
+      switchTab('map');
+    }
+
+    function inspectStopOnMap(dayNum, stopId) {
+      state.mapDay = dayNum;
+      state.focusedStopId = stopId;
+      switchTab('map');
+    }
+
+    function selectMapDay(dayNum) {
+      state.mapDay = dayNum;
+      state.focusedStopId = null;
+      renderDayOnMap(dayNum, null);
+    }
+
+    function fitCurrentMap() {
+      state.focusedStopId = null;
+      if (!leafletMap || !activeLine) return;
+      leafletMap.closePopup();
+      leafletMap.fitBounds(activeLine.getBounds(), { padding: [36, 36], maxZoom: 14 });
+      renderMapStopList();
+    }
+
+    function focusStop(stopId) {
+      state.focusedStopId = stopId;
+      var d = DAYS_DATA.find(function(x) { return x.day === state.mapDay; }) || DAYS_DATA[0];
+      var s = d.stops.find(function(x) { return x.id === stopId; });
+      if (s && leafletMap && activeMarkers[stopId]) {
+        leafletMap.panTo([s.lat, s.lng], { animate: true });
+        if (leafletMap.getZoom() < 13) leafletMap.setZoom(13);
+        activeMarkers[stopId].openPopup();
+      }
+      renderMapStopList();
+    }
+
+    function renderMapStopList() {
+      var d = DAYS_DATA.find(function(x) { return x.day === state.mapDay; }) || DAYS_DATA[0];
+      var route = routeCache[d.day] || buildFallbackRoute(d.stops);
+      document.getElementById('map-day-label').textContent = 'Day ' + d.day + ' 차량 합계';
+      document.getElementById('map-dist').textContent = '총 ' + fmtKm(route.totalDist);
+      document.getElementById('map-dur').textContent = '예상 ' + fmtMin(route.totalDur);
+
+      var origin = encodeURIComponent(d.stops[0].placeQuery);
+      var dest = encodeURIComponent(d.stops[d.stops.length - 1].placeQuery);
+      var wps = d.stops.slice(1, -1).map(function(x) { return encodeURIComponent(x.placeQuery); }).join('|');
+      document.getElementById('driver-route-link').href =
+        'https://www.google.com/maps/dir/?api=1&origin=' + origin + '&destination=' + dest +
+        (wps ? '&waypoints=' + wps : '') + '&travelmode=driving';
+
+      document.getElementById('map-stop-list-header').innerHTML =
+        '<div class="mono xs muted">' + esc(d.dateLabel) + ' · ' + d.stops.length + '개 경유지 · ' + esc(d.indoorRatio) + '</div>' +
+        '<h2 style="font-size:16px;margin-top:3px;">' + esc(d.theme) + '</h2>';
+
+      var html = '';
+      d.stops.forEach(function(s, idx) {
+        var selected = s.id === state.focusedStopId;
+        var cls = s.settingType === 'landmark' ? 'order-badge landmark' : 'order-badge';
+        html += '<div>' +
+          '<button type="button" class="map-stop-item' + (selected ? ' selected' : '') + '" onclick="focusStop(\'' + s.id + '\')">' +
+            '<div class="' + cls + ' mono" style="width:28px;height:28px;font-size:12px;">' + s.order + '</div>' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div class="mono xs muted">' + esc(s.time) + ' · ' + esc(s.area) + '</div>' +
+              '<div style="font-size:13.5px;font-weight:700;color:#1C1B18;margin-top:2px;">' + esc(s.title) + '</div>' +
+              '<div class="xs muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(s.addressLabel) + '</div>' +
+            '</div>' +
+          '</button>' +
+          (idx < d.stops.length - 1 && route.legs[idx]
+            ? '<div class="leg-line mono">↓ 전용 차량 · ' + fmtKm(route.legs[idx].dist) + ' · ' + fmtMin(route.legs[idx].dur) + '</div>'
+            : '') +
+        '</div>';
+      });
+      document.getElementById('map-stop-list').innerHTML = html;
+    }
+
+    function drawMapGeometry(d, route, focusId) {
+      if (!leafletMap || typeof L === 'undefined') return;
+      Object.keys(activeMarkers).forEach(function(k) { leafletMap.removeLayer(activeMarkers[k]); });
+      activeMarkers = {};
+      if (activeLine) { leafletMap.removeLayer(activeLine); activeLine = null; }
+
+      activeLine = L.polyline(route.coords, {
+        color: '#1E3A5F',
+        weight: 4.5,
+        opacity: 0.88,
+        dashArray: route.exact ? null : '8 8'
+      }).addTo(leafletMap);
+
+      var popupMaxW = window.innerWidth < 480 ? 220 : 265;
+      d.stops.forEach(function(s) {
+        var bg = s.settingType === 'landmark' ? '#B33A2E' : '#1E3A5F';
+        var icon = L.divIcon({
+          className: '',
+          html: '<div style="width:30px;height:30px;border-radius:9999px;background:' + bg + ';color:#fff;border:2.5px solid #fff;display:flex;align-items:center;justify-content:center;font-family:IBM Plex Mono,monospace;font-size:12px;font-weight:700;box-shadow:0 3px 10px rgba(0,0,0,0.28);">' + s.order + '</div>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16]
+        });
+        var m = L.marker([s.lat, s.lng], { icon: icon }).addTo(leafletMap);
+        var gUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.placeQuery);
+        m.bindPopup(
+          '<div style="font-family:Noto Sans KR,sans-serif;line-height:1.45;">' +
+            '<div style="font-size:11px;color:#5C5952;">' + esc(s.time) + ' · Stop ' + s.order + ' · ' + esc(s.settingLabel) + '</div>' +
+            '<div style="font-size:13.5px;font-weight:700;margin:2px 0 4px;">' + esc(s.title) + '</div>' +
+            '<div style="font-size:11px;color:#5C5952;margin-bottom:6px;">' + esc(s.addressLabel) + '</div>' +
+            '<div style="font-size:12px;color:#3F3D38;padding-top:6px;border-top:1px solid #EEECE6;margin-bottom:6px;">' + esc(s.familyTip) + '</div>' +
+            '<a target="_blank" rel="noopener noreferrer" href="' + gUrl + '" style="font-size:12px;font-weight:700;color:#1E3A5F;text-decoration:none;">Google 지도 앱 열기 ↗</a>' +
+          '</div>',
+          { maxWidth: popupMaxW, autoPanPaddingTopLeft: L.point(12, 12), autoPanPaddingBottomRight: L.point(12, 12) }
+        );
+        m.on('click', function() { state.focusedStopId = s.id; renderMapStopList(); });
+        activeMarkers[s.id] = m;
+      });
+
+      if (focusId && activeMarkers[focusId]) {
+        focusStop(focusId);
+      } else {
+        var b = activeLine.getBounds();
+        d.stops.forEach(function(s) { b.extend([s.lat, s.lng]); });
+        leafletMap.fitBounds(b, { padding: [36, 36], maxZoom: 14 });
+      }
+      renderMapStopList();
+    }
+
+    function renderDayOnMap(dayNum, focusId) {
+      document.querySelectorAll('[data-map-day]').forEach(function(b) {
+        b.classList.toggle('active', Number(b.getAttribute('data-map-day')) === dayNum);
+      });
+      var d = DAYS_DATA.find(function(x) { return x.day === dayNum; }) || DAYS_DATA[0];
+      if (routeCache[d.day]) {
+        drawMapGeometry(d, routeCache[d.day], focusId);
+        return;
+      }
+      var fallback = buildFallbackRoute(d.stops);
+      drawMapGeometry(d, fallback, focusId);
+
+      var coordStr = d.stops.map(function(s) { return s.lng.toFixed(6) + ',' + s.lat.toFixed(6); }).join(';');
+      fetch('https://router.project-osrm.org/route/v1/driving/' + coordStr + '?overview=full&geometries=geojson&steps=false')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var rt = data && data.routes && data.routes[0];
+          if (!rt || !rt.geometry) return;
+          var parsed = {
+            coords: rt.geometry.coordinates.map(function(c) { return [c[1], c[0]]; }),
+            exact: true,
+            totalDist: Math.round(rt.distance || 0),
+            totalDur: Math.round(rt.duration || 0),
+            legs: (rt.legs || []).map(function(l) { return { dist: Math.round(l.distance || 0), dur: Math.round(l.duration || 0) }; })
+          };
+          routeCache[d.day] = parsed;
+          if (state.mapDay === d.day) drawMapGeometry(d, parsed, state.focusedStopId);
+        })
+        .catch(function() {});
+    }
+
+    /* ===== GUIDE ===== */
+    function setGuideFilter(cat) {
+      state.guideFilter = cat;
+      document.querySelectorAll('[data-guide-cat]').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-guide-cat') === cat);
+      });
+      renderGuide();
+    }
+
+    function toggleSavedOnly() {
+      state.savedOnly = !state.savedOnly;
+      var btn = document.getElementById('saved-only-btn');
+      btn.style.background = state.savedOnly ? '#1E3A5F' : '';
+      btn.style.color = state.savedOnly ? '#FFFFFF' : '';
+      renderGuide();
+    }
+
+    function toggleSave(id) {
+      var idx = state.savedIds.indexOf(id);
+      if (idx >= 0) state.savedIds.splice(idx, 1);
+      else state.savedIds.push(id);
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state.savedIds)); } catch (e) {}
+      renderGuide();
+    }
+
+    function renderGuide() {
+      document.getElementById('saved-count').textContent = String(state.savedIds.length);
+      var list = GUIDE_DATA.filter(function(g) {
+        if (state.guideFilter !== 'all' && g.category !== state.guideFilter) return false;
+        if (state.savedOnly && state.savedIds.indexOf(g.id) < 0) return false;
+        return true;
+      });
+      if (!list.length) {
+        document.getElementById('guide-list').innerHTML =
+          '<div class="card" style="text-align:center;grid-column:1/-1;"><strong>조건에 맞는 찜한 장소가 없습니다.</strong></div>';
+        return;
+      }
+      document.getElementById('guide-list').innerHTML = list.map(function(g) {
+        var isSaved = state.savedIds.indexOf(g.id) >= 0;
+        var mapUrl = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.placeQuery);
+        return '<article class="card" style="display:flex;flex-direction:column;justify-content:space-between;gap:12px;">' +
+          '<div class="stack" style="gap:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">' +
+              '<div>' +
+                '<div class="xs muted"><strong class="indigo">' + esc(g.categoryLabel) + '</strong> · Day ' + g.daySuggested + ' · ' + esc(g.area) + '</div>' +
+                '<h3 style="font-size:17px;margin:3px 0 2px;">' + esc(g.name) + '</h3>' +
+                '<div class="xs muted">' + esc(g.japaneseName) + '</div>' +
+              '</div>' +
+              '<button type="button" class="save-btn' + (isSaved ? ' saved' : '') + '" aria-label="찜하기" onclick="toggleSave(\'' + g.id + '\')">' + (isSaved ? '★' : '☆') + '</button>' +
+            '</div>' +
+            '<div class="crimson" style="font-size:13.5px;font-weight:700;">' + esc(g.highlight) + '</div>' +
+            '<div class="small"><strong>추천:</strong> ' + g.signatureItems.map(esc).join(' · ') + '</div>' +
+            '<div class="tip-box"><strong class="indigo">9인 가족 팁:</strong> ' + esc(g.groupNote) + '</div>' +
+          '</div>' +
+          '<div style="padding-top:10px;border-top:1px solid #EEECE6;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">' +
+            '<div class="xs"><div class="mono" style="font-weight:700;">' + esc(g.priceGuide) + '</div><div class="muted">' + esc(g.indoorNote) + '</div></div>' +
+            '<div style="display:flex;gap:6px;">' +
+              '<button type="button" class="btn-outline sm-btn" onclick="openDayMap(' + g.daySuggested + ')">Day ' + g.daySuggested + ' 동선</button>' +
+              '<a class="btn-ghost sm-btn" target="_blank" rel="noopener noreferrer" href="' + mapUrl + '">지도 ↗</a>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
+      }).join('');
+    }
+
+    /* ===== LIVE OSAKA WEATHER (OPEN-METEO, ZERO API KEY) ===== */
+    function wmoKo(code) {
+      if (code === 0) return '맑음';
+      if (code === 1) return '대체로 맑음';
+      if (code === 2) return '구름 조금';
+      if (code === 3) return '흐림';
+      if (code === 45 || code === 48) return '안개';
+      if (code >= 51 && code <= 67) return '비';
+      if (code >= 71 && code <= 77) return '눈';
+      if (code >= 80 && code <= 82) return '소나기';
+      return '구름 조금';
+    }
+    function fmtKoDay(iso) {
+      var d = new Date(iso + 'T12:00:00+09:00');
+      var w = ['일','월','화','수','목','금','토'];
+      return (d.getMonth() + 1) + '/' + d.getDate() + ' (' + w[d.getDay()] + ')';
+    }
+    function loadLiveWeather() {
+      var el = document.getElementById('weather-body');
+      el.innerHTML = '<div class="small muted">실시간 오사카 날씨를 불러오는 중...</div>';
+      fetch('https://api.open-meteo.com/v1/forecast?latitude=34.6937&longitude=135.5023&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTokyo&forecast_days=4')
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          var c = data.current || {};
+          var temp = Number(c.temperature_2m || 0).toFixed(1);
+          var feels = Number(c.apparent_temperature || 0).toFixed(1);
+          var cond = wmoKo(Number(c.weather_code || 0));
+          var daily = data.daily || {};
+          var boxes = (daily.time || []).slice(0, 4).map(function(t, i) {
+            return '<div class="forecast-box">' +
+              '<div class="xs muted">' + fmtKoDay(t) + '</div>' +
+              '<div style="font-size:13px;font-weight:700;margin-top:2px;">' + wmoKo(Number(daily.weather_code[i] || 0)) + '</div>' +
+              '<div class="mono xs indigo" style="margin-top:4px;font-weight:600;">' + Math.round(daily.temperature_2m_min[i]) + '° / ' + Math.round(daily.temperature_2m_max[i]) + '°</div>' +
+              '<div class="xs muted">강수 ' + Math.round(daily.precipitation_probability_max[i] || 0) + '%</div>' +
+            '</div>';
+          }).join('');
+
+          var eff = Math.min(Number(temp), Number(feels));
+          var tip = eff <= 6
+            ? '겨울 바람이 차가워 오사카성·신세카이 야외 관람 시 패딩·머플러·핫팩을 챙기시고, 실내에서는 벗기 편하게 겹쳐 입으세요.'
+            : '선선하고 쾌적한 날씨입니다. 오사카성·쿠로몬 시장 산책과 실내 백화점·소라니와 온천을 균형 있게 즐기기 좋습니다.';
+
+          el.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">' +
+              '<div><span class="temp-big mono">' + temp + '°C</span> <span style="font-weight:600;color:#5C5952;">' + cond + '</span>' +
+              '<div class="xs muted">체감 ' + feels + '°C · 1월 초 오사카 평균 최저 2°C ~ 최고 9°C</div></div>' +
+              '<div class="xs muted mono">습도 ' + Math.round(c.relative_humidity_2m || 0) + '% · 풍속 ' + Math.round(c.wind_speed_10m || 0) + 'km/h</div>' +
+            '</div>' +
+            '<div class="forecast-grid">' + boxes + '</div>' +
+            '<div class="advice-box"><div class="xs indigo" style="font-weight:700;">9인 가족 겨울 복장 · 동선 가이드</div><div class="small" style="margin-top:3px;">' + tip + '</div></div>';
+        })
+        .catch(function() {
+          el.innerHTML = '<div class="small muted">오프라인 상태입니다. 1월 초 오사카 평균 기온은 최저 2°C ~ 최고 9°C입니다.</div>';
+        });
+    }
+
+    showDay(1);
+    renderGuide();
+    loadLiveWeather();
+  </script>
+</body>
+</html>

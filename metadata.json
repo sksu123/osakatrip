@@ -1,0 +1,6 @@
+{
+  "name": "오사카 팔순 효도여행 컨시어지",
+  "description": "2027년 1월 장모님 80세 생일 기념 9인 가족 오사카 실내 위주 럭셔리 효도여행 일정·구글 지도 동선·실시간 날씨·경비 관리 앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
